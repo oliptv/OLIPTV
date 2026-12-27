@@ -82,6 +82,13 @@
         <button class="category-btn grade-btn" data-grade="صنف دوازدهم">صنف دوازدهم</button>
       </div>
 
+      <div style="max-width:28rem;margin:1.5rem auto;display:flex;gap:.5rem;" dir="rtl">
+        <input id="book-search" type="search" aria-label="جستجوی کتاب یا نویسنده" placeholder="جستجوی کتاب یا نویسنده..." style="min-width:0;flex:1;padding:.8rem 1rem;border-radius:.75rem;border:1px solid hsl(var(--border));background:hsl(var(--card));color:hsl(var(--foreground));font:inherit;">
+        <button id="clear-search" type="button" class="category-btn" aria-label="پاک کردن جستجو">پاک کردن</button>
+      </div>
+      <p id="book-count" aria-live="polite" style="text-align:center;color:hsl(var(--muted-foreground));"></p>
+      <p id="book-empty" hidden style="text-align:center;">کتابی یافت نشد</p>
+
       <p style="text-align:center;color:hsl(var(--secondary));margin-bottom:2rem;">📥 برای دانلود روی کتاب کلیک کنید</p>
 
       <div class="media-grid" id="books-grid">
@@ -372,52 +379,42 @@
   </footer>
 
   <script>
-    var grades=['صنف اول','صنف دوم','صنف سوم','صنف چهارم','صنف پنجم','صنف ششم','صنف هفتم','صنف هشتم','صنف نهم','صنف دهم','صنف یازدهم','صنف دوازدهم'];
     var cards=document.querySelectorAll('#books-grid .media-card');
     var gradeFilters=document.getElementById('grade-filters');
-
-    // Main category buttons
-    document.querySelectorAll('.category-btn:not(.grade-btn)').forEach(function(btn){
+    var search=document.getElementById('book-search');
+    var category='all', grade='';
+    function filterBooks(){
+      var query=search.value.trim().toLowerCase(), count=0;
+      cards.forEach(function(card){
+        var matchesCategory=category==='all' ? !card.classList.contains('school-book') :
+          category==='school' ? !!grade && card.getAttribute('data-cat')===grade : card.getAttribute('data-cat')===category;
+        var text=card.querySelector('h3').textContent+' '+card.querySelector('.meta').textContent;
+        var visible=matchesCategory && text.toLowerCase().includes(query);
+        card.style.display=visible?'':'none';
+        if(visible) count++;
+      });
+      document.getElementById('book-count').textContent=count+' کتاب';
+      document.getElementById('book-empty').hidden=count!==0 || (category==='school' && !grade);
+    }
+    document.querySelectorAll('.category-btn:not(.grade-btn):not(#clear-search)').forEach(function(btn){
       btn.addEventListener('click',function(){
-        document.querySelectorAll('.category-btn:not(.grade-btn)').forEach(function(b){b.classList.remove('active')});
+        document.querySelectorAll('.category-btn:not(.grade-btn):not(#clear-search)').forEach(function(b){b.classList.remove('active')});
         btn.classList.add('active');
-        var cat=btn.getAttribute('data-cat');
-
-        if(cat==='school'){
-          // Show grade sub-filters, hide all books until a grade is selected
-          gradeFilters.style.display='flex';
-          document.querySelectorAll('.grade-btn').forEach(function(b){b.classList.remove('active')});
-          cards.forEach(function(c){c.style.display='none'});
-        } else {
-          gradeFilters.style.display='none';
-          cards.forEach(function(c){
-            if(cat==='all'){
-              // "همه" hides school books
-              c.style.display=c.classList.contains('school-book')?'none':'';
-            } else {
-              c.style.display=(c.getAttribute('data-cat')===cat)?'':'none';
-            }
-          });
-        }
+        category=btn.getAttribute('data-cat'); grade='';
+        gradeFilters.style.display=category==='school'?'flex':'none';
+        document.querySelectorAll('.grade-btn').forEach(function(b){b.classList.remove('active')});
+        filterBooks();
       });
     });
-
-    // Grade sub-filter buttons
     document.querySelectorAll('.grade-btn').forEach(function(btn){
       btn.addEventListener('click',function(){
         document.querySelectorAll('.grade-btn').forEach(function(b){b.classList.remove('active')});
-        btn.classList.add('active');
-        var grade=btn.getAttribute('data-grade');
-        cards.forEach(function(c){
-          c.style.display=(c.getAttribute('data-cat')===grade)?'':'none';
-        });
+        btn.classList.add('active'); grade=btn.getAttribute('data-grade'); filterBooks();
       });
     });
-
-    // Initial state: show non-school books ("همه")
-    cards.forEach(function(c){
-      if(c.classList.contains('school-book')) c.style.display='none';
-    });
+    search.addEventListener('input',filterBooks);
+    document.getElementById('clear-search').addEventListener('click',function(){search.value='';filterBooks();search.focus()});
+    filterBooks();
   </script>
 
 </body>
